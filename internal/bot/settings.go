@@ -35,11 +35,11 @@ func settingsHandler(c *td.Client, m *td.Message) error {
 	deleteCmd(c, m)
 
 	if accessErr := cache.SettingsAccess(c, chatID, m.SenderID(), "main"); accessErr != nil {
-		_, _ = m.ReplyText(c, accessErr.Error(), nil)
+		_, _ = utils.ReplyText(m, c, accessErr.Error(), nil)
 		return td.EndGroups
 	}
 	if _, err := db.Instance.GetCleanSettings(chatID); err != nil {
-		_, _ = m.ReplyText(c, "Unable to load settings. Please try again later.", nil)
+		_, _ = utils.ReplyText(m, c, "Unable to load settings. Please try again later.", nil)
 		return td.EndGroups
 	}
 	var err error
@@ -64,7 +64,7 @@ func settingsHandler(c *td.Client, m *td.Message) error {
 	text := fmt.Sprintf("<u><b>%s settings</b></u>\n\nClick the buttons below to change this chat's current settings.",
 		html.EscapeString(chat.Title))
 
-	_, err = m.ReplyText(c, text, &td.SendMessageOpts{ReplyMarkup: cleanSettingsKeyboard(chatID, playModeStr, getAdminMode, cmdDelete, language, autoplay), ParseMode: td.ParseModeHTML})
+	_, err = utils.ReplyText(m, c, text, &td.SendMessageOpts{ReplyMarkup: cleanSettingsKeyboard(chatID, playModeStr, getAdminMode, cmdDelete, language, autoplay), ParseMode: td.ParseModeHTML})
 	return err
 }
 

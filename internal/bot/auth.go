@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/cache"
 	"musicbot/internal/db"
 	"fmt"
@@ -25,7 +26,7 @@ func requireAdmin(c *td.Client, m *td.Message) bool {
 	status, err := cache.GetUserAdmin(c, m.ChatId, m.SenderID(), false)
 	if err != nil {
 		c.Logger.Warn("failed to get user admin status", "error", err)
-		_, _ = m.ReplyText(c, "Unable to verify administrator status.", nil)
+		_, _ = utils.ReplyText(m, c, "Unable to verify administrator status.", nil)
 		return false
 	}
 
@@ -33,7 +34,7 @@ func requireAdmin(c *td.Client, m *td.Message) bool {
 	case *td.ChatMemberStatusCreator, *td.ChatMemberStatusAdministrator:
 		return true
 	default:
-		_, _ = m.ReplyText(c, "You must be an administrator to use this command.", nil)
+		_, _ = utils.ReplyText(m, c, "You must be an administrator to use this command.", nil)
 		return false
 	}
 }
@@ -49,7 +50,7 @@ func authListHandler(c *td.Client, m *td.Message) error {
 
 	authUsers := db.Instance.GetAuthUsers(m.ChatId)
 	if len(authUsers) == 0 {
-		_, err := m.ReplyText(c, "No authorized users found.", nil)
+		_, err := utils.ReplyText(m, c, "No authorized users found.", nil)
 		return err
 	}
 
@@ -65,7 +66,7 @@ func authListHandler(c *td.Client, m *td.Message) error {
 		)
 	}
 
-	_, err := m.ReplyText(c, text.String(), replyOpts)
+	_, err := utils.ReplyText(m, c, text.String(), replyOpts)
 	return err
 }
 
@@ -80,7 +81,7 @@ func addAuthHandler(c *td.Client, m *td.Message) error {
 
 	userID, err := getTargetUserID(c, m)
 	if err != nil {
-		_, replyErr := m.ReplyText(c, err.Error(), nil)
+		_, replyErr := utils.ReplyText(m, c, err.Error(), nil)
 		if replyErr != nil {
 			c.Logger.Warn("failed to send target user error", "error", replyErr)
 		}
@@ -90,13 +91,13 @@ func addAuthHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if db.Instance.IsAuthUser(chatID, userID) {
-		_, err = m.ReplyText(c, "This user is already authorized.", nil)
+		_, err = utils.ReplyText(m, c, "This user is already authorized.", nil)
 		return err
 	}
 
 	if err = db.Instance.AddAuthUser(chatID, userID); err != nil {
 		c.Logger.Error("failed to add authorized user", "chat_id", chatID, "user_id", userID, "error", err)
-		_, replyErr := m.ReplyText(c, "Failed to authorize the user.", nil)
+		_, replyErr := utils.ReplyText(m, c, "Failed to authorize the user.", nil)
 		if replyErr != nil {
 			return replyErr
 		}
@@ -104,9 +105,7 @@ func addAuthHandler(c *td.Client, m *td.Message) error {
 		return td.EndGroups
 	}
 
-	_, err = m.ReplyText(
-		c,
-		fmt.Sprintf("User %d has been authorized.", userID),
+	_, err = utils.ReplyText(m, c, fmt.Sprintf("User %d has been authorized.", userID),
 		nil,
 	)
 	return err
@@ -123,7 +122,7 @@ func removeAuthHandler(c *td.Client, m *td.Message) error {
 
 	userID, err := getTargetUserID(c, m)
 	if err != nil {
-		_, replyErr := m.ReplyText(c, err.Error(), nil)
+		_, replyErr := utils.ReplyText(m, c, err.Error(), nil)
 		if replyErr != nil {
 			c.Logger.Warn("failed to send target user error", "error", replyErr)
 		}
@@ -133,14 +132,14 @@ func removeAuthHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !db.Instance.IsAuthUser(chatID, userID) {
-		_, err = m.ReplyText(c, "This user is not authorized.", nil)
+		_, err = utils.ReplyText(m, c, "This user is not authorized.", nil)
 		return err
 	}
 
 	if err = db.Instance.RemoveAuthUser(chatID, userID); err != nil {
 		c.Logger.Error("failed to remove authorized user", "chat_id", chatID, "user_id", userID, "error", err)
 
-		_, replyErr := m.ReplyText(c, "Failed to remove authorized user.", nil)
+		_, replyErr := utils.ReplyText(m, c, "Failed to remove authorized user.", nil)
 		if replyErr != nil {
 			return replyErr
 		}
@@ -148,6 +147,6 @@ func removeAuthHandler(c *td.Client, m *td.Message) error {
 		return td.EndGroups
 	}
 
-	_, err = m.ReplyText(c, fmt.Sprintf("User %d has been removed from the authorized list.", userID), nil)
+	_, err = utils.ReplyText(m, c, fmt.Sprintf("User %d has been removed from the authorized list.", userID), nil)
 	return err
 }

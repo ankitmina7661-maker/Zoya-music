@@ -26,12 +26,12 @@ func pauseHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, _ = utils.ReplyText(m, c, "There is no active playback in the video chat.", nil)
 		return nil
 	}
 
 	if _, err := calls.Calls.Pause(chatID); err != nil {
-		_, _ = m.ReplyText(c, fmt.Sprintf("Failed to pause the playback: %s", err.Error()), nil)
+		_, _ = utils.ReplyText(m, c, fmt.Sprintf("Failed to pause the playback: %s", err.Error()), nil)
 		return nil
 	}
 
@@ -47,17 +47,17 @@ func resumeHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if chatID > 0 {
-		_, _ = m.ReplyText(c, "This command can only be used in a supergroup.", nil)
+		_, _ = utils.ReplyText(m, c, "This command can only be used in a supergroup.", nil)
 		return nil
 	}
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, _ = utils.ReplyText(m, c, "There is no active playback in the video chat.", nil)
 		return nil
 	}
 
 	if _, err := calls.Calls.Resume(chatID); err != nil {
-		_, _ = m.ReplyText(c, fmt.Sprintf("Failed to resume the playback: %s", err.Error()), nil)
+		_, _ = utils.ReplyText(m, c, fmt.Sprintf("Failed to resume the playback: %s", err.Error()), nil)
 		return nil
 	}
 

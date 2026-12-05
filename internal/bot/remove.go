@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/cache"
 	"musicbot/internal/messaging"
 	"fmt"
@@ -27,19 +28,19 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot is not streaming in the video chat.", nil)
+		_, _ = utils.ReplyText(m, c, "The bot is not streaming in the video chat.", nil)
 		return nil
 	}
 
 	queue := cache.ChatCache.GetQueue(chatID)
 	if len(queue) == 0 {
-		_, _ = m.ReplyText(c, "The queue is currently empty.", nil)
+		_, _ = utils.ReplyText(m, c, "The queue is currently empty.", nil)
 		return nil
 	}
 
 	args := Args(m)
 	if args == "" {
-		_, _ = m.ReplyText(c, "<b>Usage:</b> <code>/remove [track number or range]</code>\n\nExamples:\n- <code>/remove 1</code> (removes track #1)\n- <code>/remove 1-5</code> (removes tracks 1 to 5)\n- <code>/remove 1,3,5</code> (removes tracks 1, 3, and 5)", replyOpts)
+		_, _ = utils.ReplyText(m, c, "<b>Usage:</b> <code>/remove [track number or range]</code>\n\nExamples:\n- <code>/remove 1</code> (removes track #1)\n- <code>/remove 1-5</code> (removes tracks 1 to 5)\n- <code>/remove 1,3,5</code> (removes tracks 1, 3, and 5)", replyOpts)
 		return nil
 	}
 
@@ -76,7 +77,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(tracksToRemove) == 0 {
-		_, _ = m.ReplyText(c, "Please provide a valid track number or range.", nil)
+		_, _ = utils.ReplyText(m, c, "Please provide a valid track number or range.", nil)
 		return nil
 	}
 
@@ -90,7 +91,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(sortedTracks) == 0 {
-		_, _ = m.ReplyText(c, "No valid tracks to remove.", nil)
+		_, _ = utils.ReplyText(m, c, "No valid tracks to remove.", nil)
 		return nil
 	}
 

@@ -27,7 +27,7 @@ func pingHandler(c *td.Client, m *td.Message) error {
 
 	start := time.Now()
 
-	msg, err := m.ReplyText(c, "Pinging…", nil)
+	msg, err := utils.ReplyText(m, c, "Pinging…", nil)
 	if err != nil {
 		return err
 	}
@@ -43,7 +43,7 @@ func pingHandler(c *td.Client, m *td.Message) error {
 		latency, uptime, runtime.NumGoroutine(),
 	)
 
-	_, err = msg.EditText(c, response, &td.EditMessageTextOpts{ParseMode: "HTML"})
+	_, err = utils.EditText(msg, c, response, &td.EditMessageTextOpts{ParseMode: "HTML"})
 	return err
 }
 
@@ -70,7 +70,7 @@ func startHandler(c *td.Client, m *td.Message) error {
 		}
 
 		// Fallback: plain text message if the photo could not be sent.
-		_, err = m.ReplyText(c, caption, &td.SendMessageOpts{
+		_, err = utils.ReplyText(m, c, caption, &td.SendMessageOpts{
 			ParseMode:   "HTML",
 			ReplyMarkup: markup,
 		})

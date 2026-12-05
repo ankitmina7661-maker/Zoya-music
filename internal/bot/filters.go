@@ -62,7 +62,7 @@ func adminMode(c *td.Client, m *td.Message) bool {
 
 	chatID := m.ChatId
 
-	if !checkBotAdmin(c, chatID, func(msg string) { _, _ = m.ReplyText(c, msg, nil) }) {
+	if !checkBotAdmin(c, chatID, func(msg string) { _, _ = utils.ReplyText(m, c, msg, nil) }) {
 		return false
 	}
 
@@ -76,10 +76,10 @@ func adminMode(c *td.Client, m *td.Message) bool {
 		if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 			return true
 		}
-		_, _ = m.ReplyText(c, "You must be an administrator to use this command.", nil)
+		_, _ = utils.ReplyText(m, c, "You must be an administrator to use this command.", nil)
 		return false
 	default:
-		_, _ = m.ReplyText(c, "You are not authorized to use this command.", nil)
+		_, _ = utils.ReplyText(m, c, "You are not authorized to use this command.", nil)
 		return false
 	}
 }
@@ -118,7 +118,7 @@ func playMode(c *td.Client, m *td.Message) bool {
 
 	chatID := m.ChatID()
 
-	if !checkBotAdmin(c, chatID, func(msg string) { _, _ = m.ReplyText(c, msg, nil) }) {
+	if !checkBotAdmin(c, chatID, func(msg string) { _, _ = utils.ReplyText(m, c, msg, nil) }) {
 		return false
 	}
 
@@ -136,7 +136,7 @@ func playMode(c *td.Client, m *td.Message) bool {
 			return SenderID(a.MemberId) == senderID
 		})
 		if !admin && !db.Instance.IsAuthUser(chatID, senderID) {
-			_, _ = m.ReplyText(c, "Play mode is enabled. Only administrators and authorized users can start playback.", nil)
+			_, _ = utils.ReplyText(m, c, "Play mode is enabled. Only administrators and authorized users can start playback.", nil)
 			return false
 		}
 	}

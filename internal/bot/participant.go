@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/cache"
 	"musicbot/internal/calls"
 	"musicbot/internal/config"
@@ -155,7 +156,7 @@ func onRestriction(client *gotdbot.Client, chatID, userID, assistantID int64, ol
 					"If this was a mistake, please unrestrict <code>%d</code>.",
 				assistantID,
 			)
-			if _, err := client.SendMessage(chatID, msg, &gotdbot.SendMessageOpts{
+			if _, err := utils.SendMessage(client, chatID, msg, &gotdbot.SendMessageOpts{
 				ParseMode: "HTML",
 			}); err != nil {
 				return err
@@ -212,7 +213,7 @@ func onBan(client *gotdbot.Client, chatID, userID, assistantID int64) error {
 				"If this was a mistake, please unban <code>%d</code>.",
 			assistantID,
 		)
-		if _, err := client.SendMessage(chatID, msg, &gotdbot.SendMessageOpts{
+		if _, err := utils.SendMessage(client, chatID, msg, &gotdbot.SendMessageOpts{
 			ParseMode: "HTML",
 		}); err != nil {
 			return err

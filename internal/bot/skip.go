@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/cache"
 	"musicbot/internal/calls"
 	"musicbot/internal/messaging"
@@ -23,7 +24,7 @@ func skipHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot is not streaming in the video chat.", nil)
+		_, _ = utils.ReplyText(m, c, "The bot is not streaming in the video chat.", nil)
 		return nil
 	}
 

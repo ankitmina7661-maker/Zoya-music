@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/db"
 	"strings"
 
@@ -72,7 +73,7 @@ func Reply(c *td.Client, m *td.Message, text string, opts *td.SendMessageOpts) (
 	if Quiet(m) {
 		return nil, nil
 	}
-	return m.ReplyText(c, text, opts)
+	return utils.ReplyText(m, c, text, opts)
 }
 
 func Send(c *td.Client, chatID int64, text string, opts *td.SendMessageOpts, quiet bool) (*td.Message, error) {
@@ -96,7 +97,7 @@ func FinishProgress(c *td.Client, m *td.Message, text string, opts *td.EditMessa
 		}
 		return err
 	}, func() (*td.Message, error) {
-		return m.EditText(c, text, opts)
+		return utils.EditText(m, c, text, opts)
 	})
 }
 

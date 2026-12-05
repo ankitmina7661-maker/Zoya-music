@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"musicbot/internal/utils"
 	"musicbot/internal/cache"
 	"fmt"
 
@@ -23,7 +24,7 @@ func autoplayHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if cache.ChatCache.GetPlayingTrack(chatID) == nil {
-		_, err := m.ReplyText(c, "Bot is not streaming in the video chat.", nil)
+		_, err := utils.ReplyText(m, c, "Bot is not streaming in the video chat.", nil)
 		return err
 	}
 
@@ -31,7 +32,7 @@ func autoplayHandler(c *td.Client, m *td.Message) error {
 	text := "<b>Autoplay Control</b>\n\nWhen autoplay is enabled, the bot will automatically play recommended songs from supported platforms when the queue is empty."
 	button := autoplayButton(state)
 
-	_, err := m.ReplyText(c, text, &td.SendMessageOpts{
+	_, err := utils.ReplyText(m, c, text, &td.SendMessageOpts{
 		ParseMode:   "HTML",
 		ReplyMarkup: button,
 	})

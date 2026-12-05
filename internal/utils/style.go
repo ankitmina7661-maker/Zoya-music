@@ -5,6 +5,8 @@ import (
 	"html"
 	"os"
 	"strings"
+
+	"musicbot/internal/config"
 )
 
 var smallCapsMap = map[rune]rune{
@@ -52,7 +54,17 @@ func StartCaption(botName, userName string) string {
 			"➜ " + SmallCaps("magical music • silent feel • smooth playback") + "\n" +
 			SmallCaps("for guidance, tap on help and fly with me"),
 	)
-	return first + "\n" + second
+	links := Quote(
+		"!⊶•! " + SmallCaps("support") + " ---> ⌜ " + linkHTML(config.SupportGroup) + " ⌟\n" +
+			"!⊶•! " + SmallCaps("updates") + " ---> ⌜ " + linkHTML(config.SupportChannel) + " ⌟",
+	)
+	return first + "\n" + second + "\n" + links
+}
+
+// linkHTML turns a URL into a short clickable link.
+func linkHTML(u string) string {
+	label := strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://")
+	return `<a href="` + html.EscapeString(u) + `">` + html.EscapeString(label) + `</a>`
 }
 
 // NowPlayingCaption builds the "sound engaged" caption (HTML) in the quote-box style.

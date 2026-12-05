@@ -21,6 +21,7 @@ import (
 	"html"
 	"log/slog"
 	"strings"
+	"time"
 
 	td "github.com/AshokShau/gotdbot"
 )
@@ -209,7 +210,7 @@ func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerC
 		err = errors.New("download returned no file")
 	}
 	if err != nil {
-		_, _ = reply.EditText(bot, "⚠️ Download failed. Skipping track...", nil)
+		_, _ = utils.EditText(reply, bot, "⚠️ Download failed. Skipping track...", nil)
 		return err
 	}
 
@@ -268,7 +269,7 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	}
 
 	if err := c.PlayMedia(bot, chatID, song.FilePath, song.IsVideo); err != nil {
-		_, _ = reply.EditText(bot, err.Error(), &td.EditMessageTextOpts{ParseMode: "HTML", DisableWebPagePreview: true})
+		_, _ = utils.EditText(reply, bot, err.Error(), &td.EditMessageTextOpts{ParseMode: "HTML", DisableWebPagePreview: true})
 		return nil
 	}
 
@@ -277,7 +278,7 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	}
 
 	if quietFlag := song.Silent || (len(quiet) > 0 && quiet[0]); !quietFlag && song.Thumbnail != "" {
-		if sendNowPlayingCard(bot, chatID, reply, song) {
+		if c.sendNowPlayingCard(bot, chatID, reply, song) {
 			return nil
 		}
 	}
@@ -304,9 +305,10 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	return nil
 }
 
-// sendNowPlayingCard sends the banner (spoiler) with the quote-style caption and removes
-// the progress message. It returns false if anything failed so the caller can fall back.
-func sendNowPlayingCard(bot *td.Client, chatID int64, reply *td.Message, song *utils.PlayerCache) bool {
+// sendNowPlayingCard sends the spoiler banner with the quote-style caption, then a
+// progress message with the control buttons, and removes the "downloading" message.
+// It returns false if the banner could not be sent so the caller can fall back.
+func (c *TelegramCalls) sendNowPlayingCard(bot *td.Client, chatID int64, reply *td.Message, song *utils.PlayerCache) bool {
 	banner, cleanup, err := utils.RenderBanner(song.Thumbnail, song.Name, song.Channel, utils.SecToMin(song.Duration))
 	if err != nil {
 		slog.Info("[playTrack] Banner failed", "error", err)
@@ -317,10 +319,9 @@ func sendNowPlayingCard(bot *td.Client, chatID int64, reply *td.Message, song *u
 	caption := utils.NowPlayingCaption(utils.SecToMin(song.Duration), song.Name, song.URL, song.User)
 
 	_, err = bot.SendPhoto(chatID, td.InputFileLocal{Path: banner}, &td.SendPhotoOpts{
-		Caption:     caption,
-		ParseMode:   "HTML",
-		HasSpoiler:  true,
-		ReplyMarkup: utils.PlayerButtons(),
+		Caption:    caption,
+		ParseMode:  "HTML",
+		HasSpoiler: true,
 	})
 	if err != nil {
 		slog.Info("[playTrack] Failed to send banner", "error", err)
@@ -330,5 +331,51 @@ func sendNowPlayingCard(bot *td.Client, chatID int64, reply *td.Message, song *u
 	if reply != nil {
 		_ = bot.DeleteMessages(chatID, []int64{reply.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
 	}
+
+	ctl, err := bot.SendMessage(chatID, utils.ProgressText(0, int(song.Duration)), &td.SendMessageOpts{
+		ReplyMarkup: utils.ControlButtons("play"),
+	})
+	if err != nil || ctl == nil {
+		slog.Info("[playTrack] Failed to send controls", "error", err)
+		return true
+	}
+
+	go c.progressLoop(bot, chatID, ctl, song)
 	return true
+}
+
+// progressLoop keeps the progress line of the control message up to date.
+func (c *TelegramCalls) progressLoop(bot *td.Client, chatID int64, ctl *td.Message, song *utils.PlayerCache) {
+	ticker := time.NewTicker(8 * time.Second)
+	defer ticker.Stop()
+
+	var last uint64
+	failures := 0
+	for range ticker.C {
+		cur := cache.ChatCache.GetPlayingTrack(chatID)
+		if cur == nil || cur.TrackID != song.TrackID {
+			return
+		}
+
+		pos, err := c.PlayedTime(chatID)
+		if err != nil {
+			return
+		}
+		if pos == last {
+			continue
+		}
+		last = pos
+
+		_, err = ctl.EditText(bot, utils.ProgressText(int(pos), int(song.Duration)), &td.EditMessageTextOpts{
+			ReplyMarkup: utils.ControlButtons("play"),
+		})
+		if err != nil {
+			failures++
+			if failures >= 3 {
+				return
+			}
+		} else {
+			failures = 0
+		}
+	}
 }

@@ -30,18 +30,18 @@ func queueHandler(c *td.Client, m *td.Message) error {
 
 	chat, err := c.GetChat(chatID)
 	if err != nil {
-		_, _ = m.ReplyText(c, "Error fetching chat information.", nil)
+		_, _ = utils.ReplyText(m, c, "Error fetching chat information.", nil)
 		return nil
 	}
 
 	queue := cache.ChatCache.GetQueue(chatID)
 	if len(queue) == 0 {
-		_, _ = m.ReplyText(c, "The queue is empty.", nil)
+		_, _ = utils.ReplyText(m, c, "The queue is empty.", nil)
 		return nil
 	}
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot is not streaming in the video chat.", nil)
+		_, _ = utils.ReplyText(m, c, "The bot is not streaming in the video chat.", nil)
 		return nil
 	}
 

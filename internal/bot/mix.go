@@ -28,7 +28,7 @@ func mixHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if queueLen := cache.ChatCache.GetQueueLength(chatID); queueLen >= 10 {
-		_, _ = m.ReplyText(c, "Queue is full (max 10 tracks). Use /end to clear.", nil)
+		_, _ = utils.ReplyText(m, c, "Queue is full (max 10 tracks). Use /end to clear.", nil)
 		return td.EndGroups
 	}
 
@@ -51,7 +51,7 @@ func mixHandler(c *td.Client, m *td.Message) error {
 	if input == "" {
 		playing := cache.ChatCache.GetPlayingTrack(chatID)
 		if playing == nil {
-			_, _ = m.ReplyText(c, "<b>Usage:</b>\n/mix [song or URL]\n\nOr run /mix while a song is currently playing to create a mix based on it.", &td.SendMessageOpts{ParseMode: "HTML"})
+			_, _ = utils.ReplyText(m, c, "<b>Usage:</b>\n/mix [song or URL]\n\nOr run /mix while a song is currently playing to create a mix based on it.", &td.SendMessageOpts{ParseMode: "HTML"})
 			return td.EndGroups
 		}
 		targetURL = playing.URL
@@ -62,7 +62,7 @@ func mixHandler(c *td.Client, m *td.Message) error {
 		targetURL = input
 	}
 
-	updater, err := m.ReplyText(c, "Fetching mix tracks...", nil)
+	updater, err := utils.ReplyText(m, c, "Fetching mix tracks...", nil)
 	if err != nil {
 		c.Logger.Warn("failed to send message", "error", err)
 		return td.EndGroups
@@ -74,12 +74,12 @@ func mixHandler(c *td.Client, m *td.Message) error {
 	limit := int(config.AutoPlayLimit)
 	tracks, err := downloader.GetRecommendations(ctx, targetURL, limit)
 	if err != nil {
-		_, err = updater.EditText(c, "Failed to get mix: Please try again later.", nil)
+		_, err = utils.EditText(updater, c, "Failed to get mix: Please try again later.", nil)
 		return err
 	}
 
 	if len(tracks) == 0 {
-		_, err = updater.EditText(c, "No tracks found for mix.", nil)
+		_, err = utils.EditText(updater, c, "No tracks found for mix.", nil)
 		return err
 	}
 
@@ -91,7 +91,7 @@ func mixHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(filtered) == 0 {
-		_, err = updater.EditText(c, "All mix tracks are already in the queue or playing.", nil)
+		_, err = utils.EditText(updater, c, "All mix tracks are already in the queue or playing.", nil)
 		return err
 	}
 

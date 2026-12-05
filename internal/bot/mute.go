@@ -29,12 +29,12 @@ func muteHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 	if !cache.ChatCache.IsActive(chatID) {
-		_, err := m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, err := utils.ReplyText(m, c, "There is no active playback in the video chat.", nil)
 		return err
 	}
 
 	if _, err := calls.Calls.Mute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("Failed to mute the playback: %s", err.Error()), nil)
+		_, err = utils.ReplyText(m, c, fmt.Sprintf("Failed to mute the playback: %s", err.Error()), nil)
 		return err
 	}
 
@@ -53,12 +53,12 @@ func unmuteHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 	if !cache.ChatCache.IsActive(chatID) {
-		_, err := m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, err := utils.ReplyText(m, c, "There is no active playback in the video chat.", nil)
 		return err
 	}
 
 	if _, err := calls.Calls.Unmute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("Failed to unmute the playback: %s", err.Error()), nil)
+		_, err = utils.ReplyText(m, c, fmt.Sprintf("Failed to unmute the playback: %s", err.Error()), nil)
 		return err
 	}
 
