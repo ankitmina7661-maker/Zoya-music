@@ -277,7 +277,7 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 		song.Duration = utils.GetMediaDuration(song.FilePath)
 	}
 
-	if quietFlag := song.Silent || (len(quiet) > 0 && quiet[0]); !quietFlag && song.Thumbnail != "" {
+	if quietFlag := song.Silent || (len(quiet) > 0 && quiet[0]); !quietFlag {
 		if c.sendNowPlayingCard(bot, chatID, reply, song) {
 			return nil
 		}
@@ -318,19 +318,24 @@ func (c *TelegramCalls) sendNowPlayingCard(bot *td.Client, chatID int64, reply *
 
 	caption := utils.NowPlayingCaption(utils.SecToMin(song.Duration), song.Name, song.URL, song.User)
 
-	_, err = bot.SendPhoto(chatID, td.InputFileLocal{Path: banner}, &td.SendPhotoOpts{
-		Caption:    caption,
-		ParseMode:  "HTML",
-		HasSpoiler: true,
-	})
-	if err != nil {
+	if reply == nil {
+		return false
+	}
+
+	photoOpts := &td.SendPhotoOpts{
+		Caption:   caption,
+		ParseMode: "HTML",
+	}
+	if !utils.SetBoolField(photoOpts, "HasSpoiler", true) {
+		slog.Info("[playTrack] Spoiler option is not available in this library version")
+	}
+
+	if _, err = reply.ReplyPhoto(bot, td.InputFileLocal{Path: banner}, photoOpts); err != nil {
 		slog.Info("[playTrack] Failed to send banner", "error", err)
 		return false
 	}
 
-	if reply != nil {
-		_ = bot.DeleteMessages(chatID, []int64{reply.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
-	}
+	_ = bot.DeleteMessages(chatID, []int64{reply.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
 
 	ctl, err := bot.SendMessage(chatID, utils.ProgressText(0, int(song.Duration)), &td.SendMessageOpts{
 		ReplyMarkup: utils.ControlButtons("play"),

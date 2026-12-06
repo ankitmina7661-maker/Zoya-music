@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/exec"
@@ -97,43 +98,53 @@ func RenderBanner(thumbURL, title, artist, duration string) (string, func(), err
 	cleanup := func() { _ = os.RemoveAll(dir) }
 
 	thumb := filepath.Join(dir, "thumb.jpg")
-	if err := downloadTo(thumbURL, thumb); err != nil {
-		cleanup()
-		return "", func() {}, err
+	if strings.TrimSpace(thumbURL) == "" || downloadTo(thumbURL, thumb) != nil {
+		// No usable thumbnail: use the default cover so the frame is always drawn.
+		if err := os.WriteFile(thumb, assets.DefaultPFP, 0644); err != nil {
+			cleanup()
+			return "", func() {}, err
+		}
 	}
 
 	out := filepath.Join(dir, "banner.jpg")
-	if font := ensureFont(); font != "" {
-		if err := drawBanner(dir, thumb, font, out, title, artist, duration); err == nil {
+	font := ensureFont()
+	if font != "" {
+		err := drawBanner(dir, thumb, font, out, title, artist, duration, true)
+		if err == nil {
 			return out, cleanup, nil
 		}
+		slog.Warn("[banner] full banner failed, trying without text", "error", err)
+	}
+
+	if err := drawBanner(dir, thumb, font, out, title, artist, duration, false); err == nil {
+		return out, cleanup, nil
+	} else {
+		slog.Warn("[banner] frame banner failed, using plain thumbnail", "error", err)
 	}
 
 	return thumb, cleanup, nil
 }
 
-func drawBanner(dir, thumb, font, out, title, artist, duration string) error {
-	line1, line2 := wrapTitle(title, 26)
-	if strings.TrimSpace(artist) == "" {
-		artist = "-"
-	}
-	if len([]rune(artist)) > 34 {
-		artist = string([]rune(artist)[:33]) + "…"
-	}
+func drawBanner(dir, thumb, font, out, title, artist, duration string, withText bool) error {
+	line1, line2 := wrapTitle(title, 22)
 
 	texts := map[string]string{
-		"np":   "N O W   P L A Y I N G",
 		"t1":   line1,
 		"t2":   line2,
-		"art":  artist,
 		"zero": "0:00",
 		"dur":  duration,
-		"knob": "\u25cf",
-		"ctl":  "\u21c4     \u25c0\u25c0     \u25b6     \u25b6\u25b6     \u21bb",
+		"dot":  "\u25cf",
+		"shuf": "\u21c4",
+		"prev": "\u25c0\u25c0",
+		"tri":  "\u25b6",
+		"next": "\u25b6\u25b6",
+		"rep":  "\u21bb",
 	}
-	for name, text := range texts {
-		if err := os.WriteFile(filepath.Join(dir, name+".txt"), []byte(text), 0644); err != nil {
-			return err
+	if withText {
+		for name, text := range texts {
+			if err := os.WriteFile(filepath.Join(dir, name+".txt"), []byte(text), 0644); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -142,21 +153,30 @@ func drawBanner(dir, thumb, font, out, title, artist, duration string) error {
 			font, filepath.Join(dir, name+".txt"), size, color, x, y)
 	}
 
-	filter := strings.Join([]string{
+	base := strings.Join([]string{
 		`[0:v]split=2[bgsrc][artsrc];`,
-		`[bgsrc]scale=1280:640:force_original_aspect_ratio=increase,crop=1280:640,gblur=sigma=35,eq=brightness=-0.18:saturation=1.5[bg];`,
-		`[artsrc]crop='min(iw,ih)':'min(iw,ih)',scale=440:440,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*lte(hypot(max(abs(X-W/2)-(W/2-36),0),max(abs(Y-H/2)-(H/2-36),0)),36)'[art];`,
-		`[bg][art]overlay=70:100:format=auto,`,
-		dt("np", 24, "white@0.7", "570", "110") + ",",
-		dt("t1", 50, "white", "570", "160") + ",",
-		dt("t2", 50, "white", "570", "222") + ",",
-		dt("art", 30, "white@0.75", "570", "300") + ",",
-		`drawbox=x=570:y=392:w=640:h=6:color=white@0.35:t=fill,`,
-		dt("knob", 34, "white", "562", "378") + ",",
-		dt("zero", 24, "white@0.75", "570", "415") + ",",
-		dt("dur", 24, "white@0.75", "1210-tw", "415") + ",",
-		dt("ctl", 40, "white", "570", "480"),
+		`[bgsrc]scale=24:14:flags=area,gblur=sigma=3,scale=1280:720:flags=bicubic,eq=brightness=-0.02:saturation=1.5:contrast=1.08[bg];`,
+		`[artsrc]crop='min(iw,ih)':'min(iw,ih)',scale=460:460,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*lte(hypot(max(abs(X-W/2)-(W/2-26),0),max(abs(Y-H/2)-(H/2-26),0)),26)'[art];`,
+		`[bg][art]overlay=112:126:format=auto,`,
+		`drawbox=x=640:y=402:w=530:h=4:color=white@0.4:t=fill`,
 	}, "")
+
+	filter := base
+	if withText {
+		filter = base + "," + strings.Join([]string{
+			dt("t1", 40, "white", "640", "250"),
+			dt("t2", 40, "white", "640", "304"),
+			dt("dot", 30, "white", "632", "386"),
+			dt("zero", 22, "white@0.85", "640", "440"),
+			dt("dur", 22, "white@0.85", "1170-tw", "440"),
+			dt("shuf", 44, "white", "640", "490"),
+			dt("prev", 40, "white", "740", "492"),
+			dt("dot", 96, "white", "858", "464"),
+			dt("tri", 38, "black@0.7", "886", "489"),
+			dt("next", 40, "white", "1000", "492"),
+			dt("rep", 44, "white", "1126", "490"),
+		}, ",")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
