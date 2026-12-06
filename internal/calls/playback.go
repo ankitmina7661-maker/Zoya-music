@@ -335,7 +335,7 @@ func (c *TelegramCalls) sendNowPlayingCard(bot *td.Client, chatID int64, reply *
 		return false
 	}
 
-	_ = bot.DeleteMessages(chatID, []int64{reply.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
+	_ = bot.DeleteMessages(chatID, []int64{reply.Id}, &td.DeleteMessagesOpts{Revoke: true})
 
 	ctl, err := bot.SendMessage(chatID, utils.ProgressText(0, int(song.Duration)), &td.SendMessageOpts{
 		ReplyMarkup: utils.ControlButtons("play"),
