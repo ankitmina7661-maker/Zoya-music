@@ -291,6 +291,10 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 		html.EscapeString(song.User),
 	)
 
+	if lastCardErr != "" {
+		text += "\n\n<b>Banner error:</b> <code>" + html.EscapeString(lastCardErr) + "</code>"
+	}
+
 	_, err := messaging.FinishProgress(bot, reply, text, &td.EditMessageTextOpts{
 		ReplyMarkup:           utils.ControlButtons("play"),
 		ParseMode:             "HTML",
@@ -308,10 +312,14 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 // sendNowPlayingCard sends the spoiler banner with the quote-style caption, then a
 // progress message with the control buttons, and removes the "downloading" message.
 // It returns false if the banner could not be sent so the caller can fall back.
+var lastCardErr string
+
 func (c *TelegramCalls) sendNowPlayingCard(bot *td.Client, chatID int64, reply *td.Message, song *utils.PlayerCache) bool {
+	lastCardErr = ""
 	banner, cleanup, err := utils.RenderBanner(song.Thumbnail, song.Name, song.Channel, utils.SecToMin(song.Duration))
 	if err != nil {
 		slog.Info("[playTrack] Banner failed", "error", err)
+		lastCardErr = "render: " + err.Error()
 		return false
 	}
 	defer cleanup()
@@ -330,8 +338,16 @@ func (c *TelegramCalls) sendNowPlayingCard(bot *td.Client, chatID int64, reply *
 		slog.Info("[playTrack] Spoiler option is not available in this library version")
 	}
 
-	if _, err = reply.ReplyPhoto(bot, td.InputFileLocal{Path: banner}, photoOpts); err != nil {
+	_, err = reply.ReplyPhoto(bot, td.InputFileLocal{Path: banner}, photoOpts)
+	if err != nil {
+		if clean, changed := utils.StripCustomEmoji(caption); changed {
+			photoOpts.Caption = clean
+			_, err = reply.ReplyPhoto(bot, td.InputFileLocal{Path: banner}, photoOpts)
+		}
+	}
+	if err != nil {
 		slog.Info("[playTrack] Failed to send banner", "error", err)
+		lastCardErr = "send: " + err.Error()
 		return false
 	}
 
