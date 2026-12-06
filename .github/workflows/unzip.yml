@@ -25,7 +25,6 @@ jobs:
             exit 0
           fi
 
-          # 1) Extract everything first (nothing is deleted if the zip is broken)
           stage=$(mktemp -d)
           for z in "${zips[@]}"; do
             echo "Extracting $z"
@@ -47,13 +46,11 @@ jobs:
             exit 1
           fi
 
-          # 2) Delete old code (keeps .git, the workflows folder and the zip files)
           find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name '*.zip' -exec rm -rf {} +
           if [ -d .github ]; then
             find .github -mindepth 1 -maxdepth 1 ! -name 'workflows' -exec rm -rf {} +
           fi
 
-          # 3) Put the new code in place and remove the zip
           cp -a "$stage"/. .
           rm -f "${zips[@]}"
           rm -rf "$stage"
