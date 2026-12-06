@@ -1,4 +1,0 @@
-services:
-  musicbot:
-    build: .
-    env_file: .env
