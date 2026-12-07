@@ -106,6 +106,14 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("resume"), ParseMode: "HTML", DisableWebPagePreview: true})
 		return nil
 
+	case strings.Contains(data, "play_replay"):
+		if err := calls.Calls.PlayMedia(c, chatID, currentTrack.FilePath, currentTrack.IsVideo); err != nil {
+			_ = cb.Answer(c, "Unable to replay the track.", nil)
+			return nil
+		}
+		_ = cb.Answer(c, "Replaying the track.", nil)
+		return nil
+
 	case strings.Contains(data, "play_mute"):
 		if _, err := calls.Calls.Mute(chatID); err != nil {
 			_ = cb.Answer(c, "Unable to mute playback.", nil)
