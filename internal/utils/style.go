@@ -69,20 +69,38 @@ func linkHTML(u string) string {
 	return `<a href="` + html.EscapeString(u) + `">` + html.EscapeString(label) + `</a>`
 }
 
+// capSmall makes small-caps text that keeps a normal capital first letter.
+func capSmall(s string) string {
+	r := []rune(s)
+	if len(r) == 0 {
+		return s
+	}
+	return strings.ToUpper(string(r[:1])) + SmallCaps(string(r[1:]))
+}
+
+// shortTitle cuts a title to at most max characters.
+func shortTitle(s string, max int) string {
+	r := []rune(strings.TrimSpace(s))
+	if len(r) <= max {
+		return string(r)
+	}
+	return strings.TrimSpace(string(r[:max]))
+}
+
 // NowPlayingCaption builds the "sound engaged" caption (HTML) in the quote-box style.
 func NowPlayingCaption(duration, title, link, user string) string {
 	first := Quote(
-		Emoji("sparkle", "✨") + " " + SmallCaps("sound engaged") + " ┃ " + html.EscapeString(duration),
+		Emoji("sparkle", "✨") + " " + capSmall("sound") + " Ɛ" + SmallCaps("ngaged") + " ┃ " + html.EscapeString(duration) + " ◤",
 	)
 
-	titleHTML := html.EscapeString(title)
+	titleHTML := html.EscapeString(shortTitle(title, 25))
 	if strings.TrimSpace(link) != "" {
 		titleHTML = `<a href="` + html.EscapeString(link) + `">` + titleHTML + `</a>`
 	}
 
 	second := Quote(
-		Emoji("clover", "🍀") + " " + SmallCaps("title") + " : " + titleHTML + "\n" +
-			Emoji("clover", "🍀") + " " + SmallCaps("played by") + " : " + html.EscapeString(user),
+		Emoji("clover", "🍀") + " " + capSmall("title") + " : " + titleHTML + "\n" +
+			Emoji("clover", "🍀") + " " + capSmall("played") + " " + capSmall("by") + " : ⌜ " + html.EscapeString(user) + " ⌟",
 	)
 	return first + "\n" + second
 }
