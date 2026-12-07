@@ -309,6 +309,13 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	return nil
 }
 
+// ShowNowPlaying sends the banner card with the progress line and control buttons
+// for a track that is already streaming. It returns false if the card could not be
+// sent, so the caller can fall back to a plain text message.
+func (c *TelegramCalls) ShowNowPlaying(bot *td.Client, chatID int64, reply *td.Message, song *utils.PlayerCache) bool {
+	return c.sendNowPlayingCard(bot, chatID, reply, song)
+}
+
 // sendNowPlayingCard sends the spoiler banner with the quote-style caption, then a
 // progress message with the control buttons, and removes the "downloading" message.
 // It returns false if the banner could not be sent so the caller can fall back.
