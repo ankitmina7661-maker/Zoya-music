@@ -457,6 +457,12 @@ func enqueueTrack(c *td.Client, updater *td.Message, chatId int64, saveCache *ut
 }
 
 func sendStartedStreaming(c *td.Client, updater *td.Message, saveCache *utils.PlayerCache) error {
+	if updater != nil && !messaging.Silent(updater.ChatId, saveCache.Silent) {
+		if calls.Calls.ShowNowPlaying(c, updater.ChatId, updater, saveCache) {
+			return nil
+		}
+	}
+
 	escURL := html.EscapeString(saveCache.URL)
 	escName := html.EscapeString(saveCache.Name)
 	escUser := html.EscapeString(saveCache.User)
