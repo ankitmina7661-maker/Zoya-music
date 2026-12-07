@@ -147,32 +147,12 @@ func ControlButtons(mode string) *gotdbot.ReplyMarkupInlineKeyboard {
 	muteBtn := cb("🔇", "play_mute", gotdbot.ButtonStyleDefault{})
 	unmuteBtn := cb("🔊", "play_unmute", gotdbot.ButtonStyleDefault{})
 	addToPlaylistBtn := cb("➕", "play_add_to_list", gotdbot.ButtonStylePrimary{})
+	_, _, _ = pauseBtn, resumeBtn, addToPlaylistBtn
 
 	switch mode {
 
-	case "play":
-		return &gotdbot.ReplyMarkupInlineKeyboard{
-			Rows: [][]gotdbot.InlineKeyboardButton{
-				{skipBtn, stopBtn, pauseBtn},
-				{addToPlaylistBtn, CloseBtn},
-			},
-		}
-
-	case "pause":
-		return &gotdbot.ReplyMarkupInlineKeyboard{
-			Rows: [][]gotdbot.InlineKeyboardButton{
-				{skipBtn, stopBtn, resumeBtn},
-				{CloseBtn},
-			},
-		}
-
-	case "resume":
-		return &gotdbot.ReplyMarkupInlineKeyboard{
-			Rows: [][]gotdbot.InlineKeyboardButton{
-				{skipBtn, stopBtn, pauseBtn},
-				{CloseBtn},
-			},
-		}
+	case "play", "pause", "resume":
+		return NowPlayingButtons()
 
 	case "mute":
 		return &gotdbot.ReplyMarkupInlineKeyboard{
@@ -256,6 +236,22 @@ func PlayerButtons() *gotdbot.ReplyMarkupInlineKeyboard {
 				cb("🔊", "play_unmute", gotdbot.ButtonStyleDefault{}),
 				cb("➕", "play_add_to_list", gotdbot.ButtonStylePrimary{}),
 				CloseBtn,
+			},
+		},
+	}
+}
+
+// NowPlayingButtons is the single control row shown under the progress line:
+// play, pause, replay, skip and stop.
+func NowPlayingButtons() *gotdbot.ReplyMarkupInlineKeyboard {
+	return &gotdbot.ReplyMarkupInlineKeyboard{
+		Rows: [][]gotdbot.InlineKeyboardButton{
+			{
+				cb("▷", "play_resume", gotdbot.ButtonStyleDanger{}),
+				cb("II", "play_pause", gotdbot.ButtonStyleDanger{}),
+				cb("⟳", "play_replay", gotdbot.ButtonStyleDanger{}),
+				cb("▶▶", "play_skip", gotdbot.ButtonStyleDanger{}),
+				cb("▢", "play_stop", gotdbot.ButtonStyleDanger{}),
 			},
 		},
 	}
