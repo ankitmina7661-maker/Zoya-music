@@ -183,6 +183,7 @@ func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {
 	commandsBtn := cb("⚡ "+SmallCaps("commands"), "help_all", gotdbot.ButtonStyleSuccess{})
 	supportBtn := url("👑 "+SmallCaps("support"), config.SupportGroup, gotdbot.ButtonStyleSuccess{})
 	channelBtn := url("🎁 "+SmallCaps("channel"), config.SupportChannel, gotdbot.ButtonStyleSuccess{})
+	sourceBtn := url("💻 "+SmallCaps("source code"), "https://t.me/ankit_x_x_1", gotdbot.ButtonStyleSuccess{})
 	addMeBtn := url(
 		"✦ "+SmallCaps("add me"),
 		fmt.Sprintf("https://t.me/%s?startgroup=true", username),
@@ -194,6 +195,7 @@ func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {
 			{commandsBtn},
 			{supportBtn, channelBtn},
 			{addMeBtn},
+			{sourceBtn},
 		},
 	}
 }
