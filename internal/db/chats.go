@@ -30,6 +30,7 @@ type Chats struct {
 	AutoDelete        bool   `bson:"auto_delete"`
 	AutoDeleteMinutes int    `bson:"auto_delete_minutes"`
 	SilentMode        bool   `bson:"silent_mode"`
+	VcLog             bool   `bson:"vc_log"`
 }
 
 // getChat retrieves a chat's data from the cache or database.
