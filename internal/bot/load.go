@@ -46,6 +46,8 @@ func LoadModules(c *gotdbot.Client, cancelCleanup func(int64)) {
 	onCmd(c, "logger", loggerHandler)
 	onCmd(c, "privacy", privacyHandler)
 	onCmd(c, "autoplay", autoplayHandler)
+	onCmd(c, "vclog", vcLogHandler)
+	registerVcLog(c)
 	register("loop", loopHandler)
 	register("pause", pauseHandler)
 	register("resume", resumeHandler)
