@@ -28,6 +28,9 @@ import (
 // rapidly join/leave the video chat.
 const vcLogCooldown = 5 * time.Second
 
+// vcLogDeleteAfter is how long a #JoinedVc / #LeftVc message stays in the chat.
+const vcLogDeleteAfter = 10 * time.Second
+
 var (
 	vcLogMu   sync.Mutex
 	vcLogLast = make(map[string]time.Time)
@@ -173,7 +176,17 @@ func vcLogNotify(c *td.Client, chatID, userID int64, joined bool) {
 		}
 	}
 
-	if _, err := c.SendMessage(chatID, text, opts); err != nil {
+	sent, err := c.SendMessage(chatID, text, opts)
+	if err != nil {
 		c.Logger.Warn("Failed to send VC log message", "chat_id", chatID, "error", err)
+		return
+	}
+
+	if sent != nil {
+		msgID := sent.Id
+		go func() {
+			time.Sleep(vcLogDeleteAfter)
+			_ = c.DeleteMessages(chatID, []int64{msgID}, &td.DeleteMessagesOpts{Revoke: true})
+		}()
 	}
 }
