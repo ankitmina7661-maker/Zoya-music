@@ -63,3 +63,20 @@ func (db *Database) SetAutoDeleteMinutes(chatID int64, minutes int) error {
 func (db *Database) SetSilentMode(chatID int64, enabled bool) error {
 	return db.setCleanField(chatID, "silent_mode", enabled)
 }
+
+// GetVcLog reports whether #JoinedVc / #LeftVc messages are enabled for a chat.
+func (db *Database) GetVcLog(chatID int64) bool {
+	if chatID >= 0 {
+		return false
+	}
+	chat, err := db.getChat(chatID)
+	if err != nil || chat == nil {
+		return false
+	}
+	return chat.VcLog
+}
+
+// SetVcLog enables or disables #JoinedVc / #LeftVc messages for a chat.
+func (db *Database) SetVcLog(chatID int64, enabled bool) error {
+	return db.setCleanField(chatID, "vc_log", enabled)
+}
