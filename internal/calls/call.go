@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/AshokShau/gotdbot"
@@ -485,6 +486,25 @@ func (c *TelegramCalls) onRequestBroadcastPart(acc *AssistantAccount, chatId int
 	}
 }
 
+var (
+	vcHookMu sync.RWMutex
+	vcHook   func(chatID, userID int64, joined bool)
+)
+
+// SetVcParticipantHook registers a callback that is called whenever a user
+// (other than the assistant itself) joins or leaves a group video chat.
+func SetVcParticipantHook(fn func(chatID, userID int64, joined bool)) {
+	vcHookMu.Lock()
+	vcHook = fn
+	vcHookMu.Unlock()
+}
+
+func getVcParticipantHook() func(chatID, userID int64, joined bool) {
+	vcHookMu.RLock()
+	defer vcHookMu.RUnlock()
+	return vcHook
+}
+
 func (c *TelegramCalls) onGroupCallParticipants(acc *AssistantAccount, m tg.Update) error {
 	participantsUpdate := m.(*tg.UpdateGroupCallParticipants)
 	inputCall, ok := participantsUpdate.Call.(*tg.InputGroupCallObj)
@@ -498,6 +518,16 @@ func (c *TelegramCalls) onGroupCallParticipants(acc *AssistantAccount, m tg.Upda
 	}
 
 	for _, participant := range participantsUpdate.Participants {
+		if peerUser, isUser := participant.Peer.(*tg.PeerUser); isUser && peerUser.UserID != acc.self.ID {
+			if hook := getVcParticipantHook(); hook != nil {
+				if participant.Left {
+					go hook(chatId, peerUser.UserID, false)
+				} else if participant.JustJoined {
+					go hook(chatId, peerUser.UserID, true)
+				}
+			}
+		}
+
 		participantId := getParticipantId(participant.Peer)
 		if participantId != acc.self.ID {
 			continue
